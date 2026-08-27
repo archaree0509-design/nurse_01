@@ -1,0 +1,1728 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nurse Master Workforce Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <style>
+    :root {
+      --ink: #172033;
+      --muted: #64748b;
+      --line: #dbe5f0;
+      --panel: #ffffff;
+      --bg: #f5f8fc;
+      --blue: #2563eb;
+      --cyan: #0891b2;
+      --teal: #0f766e;
+      --green: #16a34a;
+      --yellow: #ca8a04;
+      --coral: #f97316;
+      --rose: #e11d48;
+      --violet: #7c3aed;
+      --shadow: 0 14px 35px rgba(15, 23, 42, .08);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(135deg, rgba(37, 99, 235, .08), rgba(8, 145, 178, .08) 35%, rgba(249, 115, 22, .08)),
+        var(--bg);
+      font-family: "Segoe UI", "Noto Sans Thai", Tahoma, Arial, sans-serif;
+      letter-spacing: 0;
+    }
+
+    button, input, select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 14px 22px;
+      border-bottom: 1px solid rgba(219, 229, 240, .9);
+      background: rgba(255, 255, 255, .88);
+      backdrop-filter: blur(14px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 290px;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 44px;
+      height: 44px;
+      place-items: center;
+      border-radius: var(--radius);
+      color: #fff;
+      font-weight: 800;
+      background: linear-gradient(135deg, var(--blue), var(--teal) 48%, var(--coral));
+      box-shadow: 0 10px 24px rgba(37, 99, 235, .22);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.18;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 38px;
+      padding: 8px 12px;
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: #edf4ff;
+      border: 1px solid #cfe0ff;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .btn svg { width: 17px; height: 17px; }
+
+    .btn.primary {
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+      border-color: transparent;
+    }
+
+    .btn.success {
+      color: #fff;
+      background: linear-gradient(135deg, var(--teal), var(--green));
+      border-color: transparent;
+    }
+
+    .btn.warn {
+      color: #fff;
+      background: linear-gradient(135deg, var(--coral), var(--rose));
+      border-color: transparent;
+    }
+
+    .btn.ghost {
+      background: #fff;
+      border-color: var(--line);
+    }
+
+    .btn:disabled {
+      cursor: not-allowed;
+      opacity: .5;
+    }
+
+    .page {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    .status-band {
+      display: grid;
+      grid-template-columns: 1.4fr .8fr .8fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .source-panel,
+    .panel,
+    .kpi,
+    .chart-box {
+      border: 1px solid rgba(219, 229, 240, .95);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, .96);
+      box-shadow: var(--shadow);
+    }
+
+    .source-panel {
+      padding: 14px;
+    }
+
+    .source-panel h2,
+    .panel h2,
+    .chart-box h3,
+    .table-title {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.25;
+    }
+
+    .source-panel p,
+    .panel .sub,
+    .caption,
+    .hint {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    .sheet-connect {
+      display: grid;
+      grid-template-columns: 1.5fr .5fr auto;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .control,
+    .input {
+      width: 100%;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      color: var(--ink);
+      padding: 8px 10px;
+      outline: none;
+    }
+
+    .control:focus,
+    .input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+    }
+
+    .metric-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .mini-metric {
+      padding: 13px;
+      border-radius: var(--radius);
+      color: #fff;
+      min-height: 98px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .mini-metric:nth-child(1) { background: linear-gradient(135deg, #2563eb, #0891b2); }
+    .mini-metric:nth-child(2) { background: linear-gradient(135deg, #0f766e, #16a34a); }
+    .mini-metric:nth-child(3) { background: linear-gradient(135deg, #ca8a04, #f97316); }
+    .mini-metric:nth-child(4) { background: linear-gradient(135deg, #7c3aed, #e11d48); }
+
+    .mini-metric span {
+      font-size: 12px;
+      opacity: .88;
+      font-weight: 700;
+    }
+
+    .mini-metric strong {
+      font-size: 30px;
+      line-height: 1;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+
+    .filter-side {
+      position: sticky;
+      top: 86px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .panel {
+      padding: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .filter-group {
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .filter-group:first-of-type {
+      border-top: 0;
+      padding-top: 0;
+    }
+
+    .filter-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 0 8px;
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      min-height: 30px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      background: #f8fafc;
+      color: #334155;
+      border: 1px solid var(--line);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .chip.active {
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue), var(--teal));
+      border-color: transparent;
+    }
+
+    .range-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .range-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .range-row label {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .switch-list {
+      display: grid;
+      gap: 7px;
+    }
+
+    .switch {
+      display: grid;
+      grid-template-columns: 18px 1fr;
+      align-items: center;
+      gap: 8px;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .content {
+      display: grid;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.92);
+    }
+
+    .tab {
+      min-height: 34px;
+      padding: 7px 12px;
+      border-radius: var(--radius);
+      background: transparent;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .tab.active {
+      color: #fff;
+      background: linear-gradient(135deg, var(--blue), var(--cyan));
+    }
+
+    .view { display: none; }
+    .view.active {
+      display: grid;
+      gap: 14px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi {
+      padding: 14px;
+      min-height: 114px;
+      border-top: 4px solid var(--blue);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .kpi:nth-child(2n) { border-top-color: var(--teal); }
+    .kpi:nth-child(3n) { border-top-color: var(--coral); }
+    .kpi:nth-child(4n) { border-top-color: var(--rose); }
+
+    .kpi span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .kpi strong {
+      margin-top: 6px;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .kpi small {
+      color: var(--muted);
+      line-height: 1.35;
+    }
+
+    .narrative {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .narrative-item {
+      padding: 14px;
+      border-radius: var(--radius);
+      background: #fff;
+      border: 1px solid var(--line);
+      min-height: 110px;
+    }
+
+    .narrative-item strong {
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .narrative-item p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .chart-box {
+      padding: 14px;
+      min-width: 0;
+    }
+
+    .chart-frame {
+      height: 300px;
+      margin-top: 10px;
+    }
+
+    .table-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+    }
+
+    th,
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #edf2f7;
+      text-align: left;
+      vertical-align: top;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #eaf3ff;
+      color: #0f172a;
+      font-weight: 900;
+    }
+
+    tr:hover td { background: #f8fbff; }
+
+    .caption {
+      padding: 8px 2px 0;
+      font-style: italic;
+    }
+
+    .table-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .empty {
+      min-height: 320px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      border: 1px dashed #bed1e9;
+      border-radius: var(--radius);
+      background: rgba(255,255,255,.78);
+      color: var(--muted);
+    }
+
+    .empty strong {
+      display: block;
+      color: var(--ink);
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #eef6ff;
+      color: #1d4ed8;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .risk-high { color: var(--rose); font-weight: 900; }
+    .risk-mid { color: var(--coral); font-weight: 900; }
+    .ok { color: var(--green); font-weight: 900; }
+
+    @media (max-width: 1180px) {
+      .status-band { grid-template-columns: 1fr; }
+      .filters { grid-template-columns: 1fr; }
+      .filter-side { position: static; }
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .table-grid, .chart-grid, .narrative { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 720px) {
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .toolbar { justify-content: flex-start; }
+      .page { padding: 12px; }
+      .sheet-connect { grid-template-columns: 1fr; }
+      .metric-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .brand { min-width: 0; }
+      .brand h1 { font-size: 17px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">NM</div>
+        <div>
+          <h1>Nurse Master Workforce Dashboard</h1>
+          <p>Executive analytics for Nurse_Master</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="importBtn" type="button"><i data-lucide="upload"></i>นำเข้า Excel</button>
+        <input id="excelFile" type="file" accept=".xlsx,.xls,.xlsm" hidden>
+        <button class="btn success" id="loadSheetBtn" type="button"><i data-lucide="cloud"></i>โหลด Google Sheet</button>
+        <button class="btn warn" id="exportExcelBtn" type="button" disabled><i data-lucide="download"></i>ส่งออกข้อมูล</button>
+        <button class="btn ghost" id="exportCsvBtn" type="button" disabled><i data-lucide="file-down"></i>CSV</button>
+      </div>
+    </header>
+
+    <main class="page">
+      <section class="status-band">
+        <div class="source-panel">
+          <h2>แหล่งข้อมูล</h2>
+          <p id="sourceText">ยังไม่มีข้อมูล</p>
+          <div class="sheet-connect">
+            <input class="input" id="gasUrl" placeholder="วาง Web App URL จาก Google Apps Script">
+            <input class="input" id="sheetName" value="Nurse_Master" placeholder="ชื่อชีต">
+            <button class="btn ghost" id="saveUrlBtn" type="button"><i data-lucide="save"></i>บันทึก URL</button>
+          </div>
+        </div>
+        <div class="metric-strip">
+          <div class="mini-metric"><span>ข้อมูลทั้งหมด</span><strong id="stripTotal">0</strong><span>คน</span></div>
+          <div class="mini-metric"><span>FTE รวม</span><strong id="stripFte">0</strong><span>เทียบเท่าเต็มเวลา</span></div>
+          <div class="mini-metric"><span>รอประเมิน</span><strong id="stripPending">0</strong><span>Competency</span></div>
+          <div class="mini-metric"><span>OT สูง</span><strong id="stripHighOt">0</strong><span>>=40 ชม./เดือน</span></div>
+        </div>
+        <div class="source-panel">
+          <h2>สถานะตัวกรอง</h2>
+          <p><span class="badge" id="filterCount">0 จาก 0 รายการ</span></p>
+          <p id="qualityText">รอข้อมูลสำหรับตรวจความครบถ้วน</p>
+        </div>
+      </section>
+
+      <section class="filters">
+        <aside class="filter-side">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>ตัวกรองข้อมูล</h2>
+                <p class="sub">ครอบคลุมทุกมิติจากชีต Nurse_Master</p>
+              </div>
+              <button class="btn ghost" id="resetFiltersBtn" type="button"><i data-lucide="rotate-ccw"></i>ล้าง</button>
+            </div>
+
+            <div class="filter-group">
+              <label class="filter-label" for="searchBox">ค้นหา</label>
+              <input class="input" id="searchBox" placeholder="รหัส ชื่อ หน่วยงาน ทักษะ ใบรับรอง">
+            </div>
+
+            <div class="filter-group">
+              <p class="filter-label">หน่วยงาน</p>
+              <div class="chip-list" id="unitFilters"></div>
+            </div>
+            <div class="filter-group">
+              <p class="filter-label">ตำแหน่ง</p>
+              <div class="chip-list" id="positionFilters"></div>
+            </div>
+            <div class="filter-group">
+              <p class="filter-label">ประเภทการจ้าง</p>
+              <div class="chip-list" id="employmentFilters"></div>
+            </div>
+            <div class="filter-group">
+              <p class="filter-label">วิชาชีพ / เพศ</p>
+              <div class="chip-list" id="professionFilters"></div>
+              <div class="chip-list" id="genderFilters" style="margin-top: 6px;"></div>
+            </div>
+            <div class="filter-group">
+              <p class="filter-label">สถานะ / Competency</p>
+              <div class="chip-list" id="statusFilters"></div>
+              <div class="chip-list" id="competencyFilters" style="margin-top: 6px;"></div>
+            </div>
+            <div class="filter-group">
+              <p class="filter-label">ทักษะหลัก</p>
+              <div class="chip-list" id="skillFilters"></div>
+            </div>
+            <div class="filter-group">
+              <p class="filter-label">ชุดใบรับรอง</p>
+              <div class="chip-list" id="certificateFilters"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>ช่วงตัวเลขและวันที่</h2>
+            <div class="filter-group">
+              <p class="filter-label">อายุ</p>
+              <div class="range-row">
+                <label>ต่ำสุด<input class="control number-filter" id="ageMin" type="number"></label>
+                <label>สูงสุด<input class="control number-filter" id="ageMax" type="number"></label>
+              </div>
+              <p class="filter-label">อายุงาน</p>
+              <div class="range-row">
+                <label>ต่ำสุด<input class="control number-filter" id="tenureMin" type="number"></label>
+                <label>สูงสุด<input class="control number-filter" id="tenureMax" type="number"></label>
+              </div>
+              <p class="filter-label">FTE</p>
+              <div class="range-row">
+                <label>ต่ำสุด<input class="control number-filter" id="fteMin" type="number" step="0.1"></label>
+                <label>สูงสุด<input class="control number-filter" id="fteMax" type="number" step="0.1"></label>
+              </div>
+              <p class="filter-label">OT / วันลา / อบรม</p>
+              <div class="range-grid">
+                <label>OT ต่ำสุด<input class="control number-filter" id="otMin" type="number"></label>
+                <label>OT สูงสุด<input class="control number-filter" id="otMax" type="number"></label>
+                <label>ลาต่ำสุด<input class="control number-filter" id="leaveMin" type="number"></label>
+                <label>ลาสูงสุด<input class="control number-filter" id="leaveMax" type="number"></label>
+                <label>อบรมต่ำสุด<input class="control number-filter" id="trainingMin" type="number"></label>
+                <label>อบรมสูงสุด<input class="control number-filter" id="trainingMax" type="number"></label>
+              </div>
+              <p class="filter-label" style="margin-top: 10px;">วันที่เริ่มงาน</p>
+              <div class="range-row">
+                <label>จาก<input class="control date-filter" id="startFrom" type="date"></label>
+                <label>ถึง<input class="control date-filter" id="startTo" type="date"></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2>เงื่อนไขติดตาม</h2>
+            <div class="switch-list" id="quickFilters">
+              <label class="switch"><input type="checkbox" id="activeOnly">ปฏิบัติงานเท่านั้น</label>
+              <label class="switch"><input type="checkbox" id="pendingOnly">Competency รอประเมิน</label>
+              <label class="switch"><input type="checkbox" id="highOtOnly">OT >=40 ชม./เดือน</label>
+              <label class="switch"><input type="checkbox" id="highLeaveOnly">วันลา >=3 วัน/เดือน</label>
+              <label class="switch"><input type="checkbox" id="age55Only">อายุ >=55 ปี</label>
+              <label class="switch"><input type="checkbox" id="newStaffOnly">อายุงาน <=1 ปี</label>
+              <label class="switch"><input type="checkbox" id="noTrainingOnly">ไม่มีวันอบรมในเดือน</label>
+              <label class="switch"><input type="checkbox" id="noAclsOnly">ไม่มี ACLS</label>
+              <label class="switch"><input type="checkbox" id="noPalsOnly">ไม่มี PALS</label>
+            </div>
+          </div>
+        </aside>
+
+        <section class="content">
+          <nav class="tabs" aria-label="Dashboard tabs">
+            <button class="tab active" data-view="overview" type="button">ภาพรวม</button>
+            <button class="tab" data-view="workforce" type="button">กำลังคน</button>
+            <button class="tab" data-view="workload" type="button">ภาระงาน</button>
+            <button class="tab" data-view="competency" type="button">Competency</button>
+            <button class="tab" data-view="detail" type="button">ข้อมูลรายบุคคล</button>
+          </nav>
+
+          <div class="empty" id="emptyState">
+            <div>
+              <strong>ยังไม่มีข้อมูลสำหรับ dashboard</strong>
+              <span>เลือกแหล่งข้อมูลเพื่อเริ่มวิเคราะห์</span>
+            </div>
+          </div>
+
+          <section class="view active" id="overview">
+            <div class="kpi-grid" id="kpiGrid"></div>
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2>บทสรุปผู้บริหาร</h2>
+                  <p class="sub" id="narrativeScope">คำนวณตามข้อมูลที่ผ่านตัวกรองปัจจุบัน</p>
+                </div>
+              </div>
+              <div class="narrative" id="narrative"></div>
+            </div>
+            <div class="chart-grid">
+              <div class="chart-box">
+                <h3>กำลังคนและ FTE รายหน่วยงาน</h3>
+                <div class="chart-frame"><canvas id="unitChart"></canvas></div>
+                <p class="caption">คำบรรยายใต้กราฟ: กราฟนี้เปรียบเทียบจำนวนบุคลากรและ FTE รวมในแต่ละหน่วยงาน เพื่อประเมินขนาดกำลังคนและกำลังปฏิบัติงานเทียบเท่าเต็มเวลา</p>
+              </div>
+              <div class="chart-box">
+                <h3>Competency และสถานะงาน</h3>
+                <div class="chart-frame"><canvas id="competencyChart"></canvas></div>
+                <p class="caption">คำบรรยายใต้กราฟ: กราฟนี้สะท้อนความพร้อมด้าน Competency และสถานะการปฏิบัติงานในภาพรวมของข้อมูลที่เลือก</p>
+              </div>
+              <div class="chart-box">
+                <h3>ความครอบคลุมใบรับรอง</h3>
+                <div class="chart-frame"><canvas id="certChart"></canvas></div>
+                <p class="caption">คำบรรยายใต้กราฟ: กราฟนี้แยกความครอบคลุมใบรับรอง BLS, ACLS และ PALS เพื่อใช้จัดลำดับแผนอบรมเฉพาะทาง</p>
+              </div>
+              <div class="chart-box">
+                <h3>OT เฉลี่ยเทียบวันลาเฉลี่ยรายหน่วยงาน</h3>
+                <div class="chart-frame"><canvas id="workloadChart"></canvas></div>
+                <p class="caption">คำบรรยายใต้กราฟ: กราฟนี้ช่วยมองความสัมพันธ์ระหว่างภาระ OT และวันลาเฉลี่ยของแต่ละหน่วยงาน โดยขนาดจุดแทนจำนวนบุคลากร</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="view" id="workforce">
+            <div class="table-grid">
+              <div class="panel" id="unitTable"></div>
+              <div class="panel" id="positionTable"></div>
+              <div class="panel" id="employmentTable"></div>
+              <div class="panel" id="professionTable"></div>
+              <div class="panel" id="skillTable"></div>
+              <div class="panel" id="genderTable"></div>
+            </div>
+          </section>
+
+          <section class="view" id="workload">
+            <div class="table-grid">
+              <div class="panel" id="numericStatsTable"></div>
+              <div class="panel" id="riskSummaryTable"></div>
+            </div>
+            <div class="panel" id="riskProfileTable"></div>
+          </section>
+
+          <section class="view" id="competency">
+            <div class="table-grid">
+              <div class="panel" id="statusCompetencyTable"></div>
+              <div class="panel" id="unitCompetencyTable"></div>
+              <div class="panel" id="certComboTable"></div>
+              <div class="panel" id="certIndividualTable"></div>
+              <div class="panel" id="unitCertTable"></div>
+              <div class="panel" id="unitProfessionTable"></div>
+            </div>
+          </section>
+
+          <section class="view" id="detail">
+            <div class="panel" id="detailTable"></div>
+          </section>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbw0aHGHoscwhTJ-_wnFg4edsBnjN01zg-X-2qg1YT1EZducZ21-0DnqJG2YNVJwH7_xnA/exec";
+
+    const F = {
+      id: "Nurse_ID",
+      name: "ชื่อ-สกุล",
+      gender: "เพศ",
+      age: "อายุ",
+      unit: "หน่วยงาน",
+      position: "ตำแหน่ง",
+      employment: "ประเภทการจ้าง",
+      startDate: "วันที่เริ่มงาน",
+      tenure: "อายุงาน(ปี)",
+      fte: "FTE",
+      skill: "ทักษะหลัก",
+      profession: "วิชาชีพ",
+      status: "สถานะ",
+      ot: "OT_ชม./เดือน",
+      leave: "วันลา/เดือน",
+      training: "อบรม_วัน/เดือน",
+      certificate: "ใบรับรอง",
+      competency: "Competency"
+    };
+
+    const REQUIRED_COLUMNS = [
+      F.id, F.name, F.gender, F.age, F.unit, F.position, F.employment, F.startDate, F.tenure, F.fte,
+      F.skill, F.profession, F.status, F.ot, F.leave, F.training, F.certificate, F.competency
+    ];
+
+    const categoryConfig = [
+      { key: "unit", field: F.unit, el: "unitFilters" },
+      { key: "position", field: F.position, el: "positionFilters" },
+      { key: "employment", field: F.employment, el: "employmentFilters" },
+      { key: "profession", field: F.profession, el: "professionFilters" },
+      { key: "gender", field: F.gender, el: "genderFilters" },
+      { key: "status", field: F.status, el: "statusFilters" },
+      { key: "competency", field: F.competency, el: "competencyFilters" },
+      { key: "skill", field: F.skill, el: "skillFilters" },
+      { key: "certificate", field: F.certificate, el: "certificateFilters" }
+    ];
+
+    const numberFilters = [
+      { field: F.age, min: "ageMin", max: "ageMax" },
+      { field: F.tenure, min: "tenureMin", max: "tenureMax" },
+      { field: F.fte, min: "fteMin", max: "fteMax" },
+      { field: F.ot, min: "otMin", max: "otMax" },
+      { field: F.leave, min: "leaveMin", max: "leaveMax" },
+      { field: F.training, min: "trainingMin", max: "trainingMax" }
+    ];
+
+    const state = {
+      records: [],
+      filtered: [],
+      allColumns: REQUIRED_COLUMNS.slice(),
+      source: "",
+      loadedAt: null,
+      category: {},
+      charts: {}
+    };
+
+    categoryConfig.forEach(item => state.category[item.key] = new Set());
+
+    const palette = ["#2563eb", "#0f766e", "#f97316", "#e11d48", "#7c3aed", "#ca8a04", "#0891b2", "#16a34a", "#db2777", "#475569"];
+
+    function $(id) {
+      return document.getElementById(id);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function fmt(value, digits = 2) {
+      if (value === null || value === undefined || value === "") return "";
+      if (typeof value === "number" && Number.isFinite(value)) {
+        return new Intl.NumberFormat("th-TH", { maximumFractionDigits: digits }).format(value);
+      }
+      return String(value);
+    }
+
+    function pct(value, total, digits = 1) {
+      if (!total) return 0;
+      return Math.round((value * 100 / total) * Math.pow(10, digits)) / Math.pow(10, digits);
+    }
+
+    function num(value) {
+      if (value === null || value === undefined || value === "") return null;
+      if (typeof value === "number") return Number.isFinite(value) ? value : null;
+      const cleaned = String(value).replace(/,/g, "").trim();
+      if (!cleaned) return null;
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function excelSerialToIso(serial) {
+      if (!Number.isFinite(Number(serial))) return "";
+      const utcDays = Math.floor(Number(serial) - 25569);
+      const date = new Date(utcDays * 86400 * 1000);
+      return date.toISOString().slice(0, 10);
+    }
+
+    function normalizeDate(value) {
+      if (!value && value !== 0) return "";
+      if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+      if (typeof value === "number" && value > 20000) return excelSerialToIso(value);
+      const text = String(value).trim();
+      if (!text) return "";
+      const parsed = new Date(text);
+      if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+      return text;
+    }
+
+    function displayValue(value) {
+      if (value instanceof Date) return normalizeDate(value);
+      if (typeof value === "number") return value;
+      return value ?? "";
+    }
+
+    function cleanRecord(raw) {
+      const record = {};
+      const columns = new Set([...REQUIRED_COLUMNS, ...Object.keys(raw)]);
+      columns.forEach(col => record[col] = displayValue(raw[col]));
+      record[F.startDate] = normalizeDate(record[F.startDate]);
+      [F.age, F.tenure, F.fte, F.ot, F.leave, F.training].forEach(col => {
+        const n = num(record[col]);
+        record[col] = n === null ? "" : n;
+      });
+      return record;
+    }
+
+    function ingestRows(rows, sourceLabel) {
+      const cleaned = rows
+        .map(cleanRecord)
+        .filter(row => REQUIRED_COLUMNS.some(col => String(row[col] ?? "").trim() !== ""));
+
+      state.records = cleaned;
+      state.filtered = cleaned.slice();
+      state.allColumns = Array.from(new Set([...REQUIRED_COLUMNS, ...cleaned.flatMap(row => Object.keys(row))]));
+      state.source = sourceLabel;
+      state.loadedAt = new Date();
+      clearFilters();
+      buildFilterOptions();
+      applyFilters();
+      updateSourceText();
+      setExportEnabled(cleaned.length > 0);
+    }
+
+    function rowsFromGooglePayload(payload) {
+      if (!payload || payload.ok === false) throw new Error(payload?.error || "ไม่สามารถอ่านข้อมูลจาก GAS ได้");
+      if (Array.isArray(payload.records)) return payload.records;
+      const headers = payload.headers || [];
+      const rows = payload.rows || [];
+      return rows.map(values => {
+        const row = {};
+        headers.forEach((header, index) => row[header] = values[index] ?? "");
+        return row;
+      });
+    }
+
+    function updateSourceText() {
+      const source = state.source || "ยังไม่มีข้อมูล";
+      const loadedAt = state.loadedAt ? state.loadedAt.toLocaleString("th-TH") : "";
+      $("sourceText").textContent = loadedAt ? `${source} | โหลดล่าสุด ${loadedAt}` : source;
+    }
+
+    function setExportEnabled(enabled) {
+      $("exportExcelBtn").disabled = !enabled;
+      $("exportCsvBtn").disabled = !enabled;
+    }
+
+    function buildFilterOptions() {
+      categoryConfig.forEach(config => {
+        const values = uniqueValues(state.records, config.field);
+        const box = $(config.el);
+        box.innerHTML = values.map(value => `<button type="button" class="chip" data-filter-key="${config.key}" data-value="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("");
+      });
+      document.querySelectorAll(".chip[data-filter-key]").forEach(button => {
+        button.addEventListener("click", () => {
+          const key = button.dataset.filterKey;
+          const value = button.dataset.value;
+          if (state.category[key].has(value)) {
+            state.category[key].delete(value);
+            button.classList.remove("active");
+          } else {
+            state.category[key].add(value);
+            button.classList.add("active");
+          }
+          applyFilters();
+        });
+      });
+      hydrateRangePlaceholders();
+    }
+
+    function uniqueValues(rows, field) {
+      return Array.from(new Set(rows.map(row => String(row[field] ?? "").trim() || "ไม่ระบุ"))).sort((a, b) => a.localeCompare(b, "th"));
+    }
+
+    function hydrateRangePlaceholders() {
+      numberFilters.forEach(filter => {
+        const values = state.records.map(row => num(row[filter.field])).filter(value => value !== null).sort((a, b) => a - b);
+        if (!values.length) return;
+        $(filter.min).placeholder = fmt(values[0]);
+        $(filter.max).placeholder = fmt(values[values.length - 1]);
+      });
+      const dates = state.records.map(row => normalizeDate(row[F.startDate])).filter(Boolean).sort();
+      $("startFrom").placeholder = dates[0] || "";
+      $("startTo").placeholder = dates[dates.length - 1] || "";
+    }
+
+    function clearFilters() {
+      Object.values(state.category).forEach(set => set.clear());
+      ["searchBox", "ageMin", "ageMax", "tenureMin", "tenureMax", "fteMin", "fteMax", "otMin", "otMax", "leaveMin", "leaveMax", "trainingMin", "trainingMax", "startFrom", "startTo"].forEach(id => $(id).value = "");
+      ["activeOnly", "pendingOnly", "highOtOnly", "highLeaveOnly", "age55Only", "newStaffOnly", "noTrainingOnly", "noAclsOnly", "noPalsOnly"].forEach(id => $(id).checked = false);
+      document.querySelectorAll(".chip.active").forEach(chip => chip.classList.remove("active"));
+    }
+
+    function matchesSet(row, config) {
+      const selected = state.category[config.key];
+      if (!selected.size) return true;
+      const value = String(row[config.field] ?? "").trim() || "ไม่ระบุ";
+      return selected.has(value);
+    }
+
+    function hasCert(row, cert) {
+      return String(row[F.certificate] ?? "").split("+").map(item => item.trim()).includes(cert);
+    }
+
+    function getRiskFlags(row) {
+      const flags = [];
+      if ((num(row[F.ot]) ?? -Infinity) >= 40) flags.push("OT สูง >=40 ชม./เดือน");
+      if ((num(row[F.leave]) ?? -Infinity) >= 3) flags.push("วันลา >=3 วัน/เดือน");
+      if (String(row[F.competency] ?? "") !== "ผ่าน") flags.push("Competency รอประเมิน");
+      if ((num(row[F.age]) ?? -Infinity) >= 55) flags.push("อายุ >=55 ปี");
+      if ((num(row[F.tenure]) ?? Infinity) <= 1) flags.push("อายุงาน <=1 ปี");
+      if ((num(row[F.training]) ?? Infinity) === 0) flags.push("ไม่มีวันอบรมในเดือน");
+      if (!hasCert(row, "ACLS")) flags.push("ไม่มี ACLS");
+      if (!hasCert(row, "PALS")) flags.push("ไม่มี PALS");
+      return flags;
+    }
+
+    function passesNumberFilters(row) {
+      return numberFilters.every(filter => {
+        const value = num(row[filter.field]);
+        const minValue = num($(filter.min).value);
+        const maxValue = num($(filter.max).value);
+        if (minValue !== null && (value === null || value < minValue)) return false;
+        if (maxValue !== null && (value === null || value > maxValue)) return false;
+        return true;
+      });
+    }
+
+    function passesDateFilters(row) {
+      const rowDate = normalizeDate(row[F.startDate]);
+      const from = $("startFrom").value;
+      const to = $("startTo").value;
+      if (from && (!rowDate || rowDate < from)) return false;
+      if (to && (!rowDate || rowDate > to)) return false;
+      return true;
+    }
+
+    function passesQuickFilters(row) {
+      if ($("activeOnly").checked && String(row[F.status]) !== "ปฏิบัติงาน") return false;
+      if ($("pendingOnly").checked && String(row[F.competency]) === "ผ่าน") return false;
+      if ($("highOtOnly").checked && !((num(row[F.ot]) ?? -Infinity) >= 40)) return false;
+      if ($("highLeaveOnly").checked && !((num(row[F.leave]) ?? -Infinity) >= 3)) return false;
+      if ($("age55Only").checked && !((num(row[F.age]) ?? -Infinity) >= 55)) return false;
+      if ($("newStaffOnly").checked && !((num(row[F.tenure]) ?? Infinity) <= 1)) return false;
+      if ($("noTrainingOnly").checked && !((num(row[F.training]) ?? Infinity) === 0)) return false;
+      if ($("noAclsOnly").checked && hasCert(row, "ACLS")) return false;
+      if ($("noPalsOnly").checked && hasCert(row, "PALS")) return false;
+      return true;
+    }
+
+    function applyFilters() {
+      const q = $("searchBox").value.trim().toLowerCase();
+      state.filtered = state.records.filter(row => {
+        if (q) {
+          const haystack = [F.id, F.name, F.unit, F.position, F.employment, F.skill, F.profession, F.status, F.certificate, F.competency]
+            .map(field => String(row[field] ?? "").toLowerCase())
+            .join(" ");
+          if (!haystack.includes(q)) return false;
+        }
+        if (!categoryConfig.every(config => matchesSet(row, config))) return false;
+        if (!passesNumberFilters(row)) return false;
+        if (!passesDateFilters(row)) return false;
+        if (!passesQuickFilters(row)) return false;
+        return true;
+      });
+      renderDashboard();
+    }
+
+    function values(rows, field) {
+      return rows.map(row => num(row[field])).filter(value => value !== null).sort((a, b) => a - b);
+    }
+
+    function sum(rows, field) {
+      return values(rows, field).reduce((acc, value) => acc + value, 0);
+    }
+
+    function avg(rows, field) {
+      const list = values(rows, field);
+      return list.length ? sum(rows, field) / list.length : 0;
+    }
+
+    function quantile(sortedValues, q) {
+      if (!sortedValues.length) return "";
+      if (sortedValues.length === 1) return sortedValues[0];
+      const pos = (sortedValues.length - 1) * q;
+      const lower = Math.floor(pos);
+      const upper = Math.ceil(pos);
+      if (lower === upper) return sortedValues[lower];
+      return sortedValues[lower] * (1 - (pos - lower)) + sortedValues[upper] * (pos - lower);
+    }
+
+    function numericStats(rows, field, label, meaning) {
+      const list = values(rows, field);
+      if (!list.length) {
+        return { "ตัวแปร": label, "จำนวนข้อมูล": 0, "ค่าว่าง": rows.length, "ต่ำสุด": "", "Q1": "", "มัธยฐาน": "", "เฉลี่ย": "", "Q3": "", "สูงสุด": "", "ผลรวม": "", "คำอธิบาย": meaning };
+      }
+      return {
+        "ตัวแปร": label,
+        "จำนวนข้อมูล": list.length,
+        "ค่าว่าง": rows.length - list.length,
+        "ต่ำสุด": quantile(list, 0),
+        "Q1": quantile(list, .25),
+        "มัธยฐาน": quantile(list, .5),
+        "เฉลี่ย": list.reduce((a, b) => a + b, 0) / list.length,
+        "Q3": quantile(list, .75),
+        "สูงสุด": quantile(list, 1),
+        "ผลรวม": list.reduce((a, b) => a + b, 0),
+        "คำอธิบาย": meaning
+      };
+    }
+
+    function groupBy(rows, field) {
+      const map = new Map();
+      rows.forEach(row => {
+        const key = String(row[field] ?? "").trim() || "ไม่ระบุ";
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(row);
+      });
+      return Array.from(map, ([key, group]) => ({ key, group })).sort((a, b) => b.group.length - a.group.length || a.key.localeCompare(b.key, "th"));
+    }
+
+    function distribution(rows, field, dimension) {
+      return groupBy(rows, field).map(item => ({
+        "มิติ": dimension,
+        "รายการ": item.key,
+        "จำนวน": item.group.length,
+        "ร้อยละ": pct(item.group.length, rows.length)
+      }));
+    }
+
+    function groupSummary(rows, field, dimension) {
+      return groupBy(rows, field).map(item => {
+        const group = item.group;
+        const pass = group.filter(row => String(row[F.competency]) === "ผ่าน").length;
+        const active = group.filter(row => String(row[F.status]) === "ปฏิบัติงาน").length;
+        const fteSum = sum(group, F.fte);
+        return {
+          "มิติ": dimension,
+          "รายการ": item.key,
+          "จำนวน": group.length,
+          "ร้อยละ": pct(group.length, rows.length),
+          "ปฏิบัติงาน": active,
+          "ลาศึกษา": group.length - active,
+          "FTE รวม": fteSum,
+          "อายุเฉลี่ย": avg(group, F.age),
+          "อายุงานเฉลี่ย": avg(group, F.tenure),
+          "OT เฉลี่ย": avg(group, F.ot),
+          "OT รวม": sum(group, F.ot),
+          "OT ต่อ FTE": fteSum ? sum(group, F.ot) / fteSum : 0,
+          "วันลาเฉลี่ย": avg(group, F.leave),
+          "อบรมเฉลี่ย": avg(group, F.training),
+          "Competency ผ่าน": pass,
+          "Competency ผ่าน (%)": pct(pass, group.length),
+          "OT>=40": group.filter(row => (num(row[F.ot]) ?? -Infinity) >= 40).length,
+          "วันลา>=3": group.filter(row => (num(row[F.leave]) ?? -Infinity) >= 3).length,
+          "อายุ>=55": group.filter(row => (num(row[F.age]) ?? -Infinity) >= 55).length,
+          "อายุงาน<=1": group.filter(row => (num(row[F.tenure]) ?? Infinity) <= 1).length
+        };
+      });
+    }
+
+    function crosstab(rows, rowField, colField, firstLabel) {
+      const colValues = uniqueValues(rows, colField);
+      return groupBy(rows, rowField).sort((a, b) => a.key.localeCompare(b.key, "th")).map(item => {
+        const row = { [firstLabel]: item.key };
+        colValues.forEach(value => row[value] = item.group.filter(record => (String(record[colField] ?? "").trim() || "ไม่ระบุ") === value).length);
+        row["รวม"] = item.group.length;
+        return row;
+      });
+    }
+
+    function certificateCoverage(rows) {
+      return ["BLS", "ACLS", "PALS"].map(cert => {
+        const yes = rows.filter(row => hasCert(row, cert)).length;
+        return {
+          "ใบรับรอง": cert,
+          "มีใบรับรอง": yes,
+          "ร้อยละมี": pct(yes, rows.length),
+          "ไม่มีใบรับรอง": rows.length - yes,
+          "ร้อยละไม่มี": pct(rows.length - yes, rows.length)
+        };
+      });
+    }
+
+    function unitCertificateCoverage(rows) {
+      return groupBy(rows, F.unit).map(item => {
+        const group = item.group;
+        const acls = group.filter(row => hasCert(row, "ACLS")).length;
+        const pals = group.filter(row => hasCert(row, "PALS")).length;
+        const bls = group.filter(row => hasCert(row, "BLS")).length;
+        return {
+          "หน่วยงาน": item.key,
+          "จำนวน": group.length,
+          "BLS (%)": pct(bls, group.length),
+          "ACLS (%)": pct(acls, group.length),
+          "PALS (%)": pct(pals, group.length),
+          "ไม่มี ACLS": group.length - acls,
+          "ไม่มี PALS": group.length - pals
+        };
+      });
+    }
+
+    function riskSummary(rows) {
+      const total = rows.length;
+      const highOt = rows.filter(row => (num(row[F.ot]) ?? -Infinity) >= 40).length;
+      const highLeave = rows.filter(row => (num(row[F.leave]) ?? -Infinity) >= 3).length;
+      const pending = rows.filter(row => String(row[F.competency]) !== "ผ่าน").length;
+      const age55 = rows.filter(row => (num(row[F.age]) ?? -Infinity) >= 55).length;
+      const newStaff = rows.filter(row => (num(row[F.tenure]) ?? Infinity) <= 1).length;
+      const noTraining = rows.filter(row => (num(row[F.training]) ?? Infinity) === 0).length;
+      const noAcls = rows.filter(row => !hasCert(row, "ACLS")).length;
+      const noPals = rows.filter(row => !hasCert(row, "PALS")).length;
+      return [
+        { "ประเด็นติดตาม": "OT สูง", "เกณฑ์": "OT >=40 ชม./เดือน", "จำนวน": highOt, "ร้อยละ": pct(highOt, total), "ข้อเสนอแนะ": "ทบทวนการจัดเวรและภาระงานรายหน่วยงาน" },
+        { "ประเด็นติดตาม": "วันลาสูง", "เกณฑ์": "วันลา >=3 วัน/เดือน", "จำนวน": highLeave, "ร้อยละ": pct(highLeave, total), "ข้อเสนอแนะ": "เตรียมกำลังทดแทนและติดตามรูปแบบการลา" },
+        { "ประเด็นติดตาม": "Competency รอประเมิน", "เกณฑ์": "Competency ไม่เท่ากับ ผ่าน", "จำนวน": pending, "ร้อยละ": pct(pending, total), "ข้อเสนอแนะ": "จัดรอบประเมินและบันทึกผลให้ครบ" },
+        { "ประเด็นติดตาม": "อายุใกล้เกษียณ", "เกณฑ์": "อายุ >=55 ปี", "จำนวน": age55, "ร้อยละ": pct(age55, total), "ข้อเสนอแนะ": "จัดทำแผนทดแทนและถ่ายทอดความรู้" },
+        { "ประเด็นติดตาม": "บุคลากรใหม่", "เกณฑ์": "อายุงาน <=1 ปี", "จำนวน": newStaff, "ร้อยละ": pct(newStaff, total), "ข้อเสนอแนะ": "จัดระบบพี่เลี้ยงและกำกับ competency ช่วงเริ่มงาน" },
+        { "ประเด็นติดตาม": "ไม่มีวันอบรม", "เกณฑ์": "อบรม_วัน/เดือน = 0", "จำนวน": noTraining, "ร้อยละ": pct(noTraining, total), "ข้อเสนอแนะ": "กระจายโอกาสอบรมตามช่องว่างทักษะ" },
+        { "ประเด็นติดตาม": "ช่องว่าง ACLS", "เกณฑ์": "ไม่มี ACLS ในช่องใบรับรอง", "จำนวน": noAcls, "ร้อยละ": pct(noAcls, total), "ข้อเสนอแนะ": "จัดลำดับตามหน่วยงานวิกฤต/ฉุกเฉิน" },
+        { "ประเด็นติดตาม": "ช่องว่าง PALS", "เกณฑ์": "ไม่มี PALS ในช่องใบรับรอง", "จำนวน": noPals, "ร้อยละ": pct(noPals, total), "ข้อเสนอแนะ": "จัดลำดับตามหน่วยงานเด็กและบริการที่เกี่ยวข้อง" }
+      ];
+    }
+
+    function summarize(rows) {
+      const total = rows.length;
+      const active = rows.filter(row => String(row[F.status]) === "ปฏิบัติงาน").length;
+      const pass = rows.filter(row => String(row[F.competency]) === "ผ่าน").length;
+      const certs = certificateCoverage(rows);
+      const dateList = rows.map(row => normalizeDate(row[F.startDate])).filter(Boolean).sort();
+      return {
+        total,
+        units: uniqueValues(rows, F.unit).length,
+        fte: sum(rows, F.fte),
+        active,
+        study: total - active,
+        rn: rows.filter(row => String(row[F.profession]) === "RN").length,
+        pn: rows.filter(row => String(row[F.profession]) === "PN").length,
+        pass,
+        pending: total - pass,
+        activePending: rows.filter(row => String(row[F.status]) === "ปฏิบัติงาน" && String(row[F.competency]) !== "ผ่าน").length,
+        avgAge: avg(rows, F.age),
+        avgTenure: avg(rows, F.tenure),
+        avgOt: avg(rows, F.ot),
+        totalOt: sum(rows, F.ot),
+        avgLeave: avg(rows, F.leave),
+        avgTraining: avg(rows, F.training),
+        highOt: rows.filter(row => (num(row[F.ot]) ?? -Infinity) >= 40).length,
+        highLeave: rows.filter(row => (num(row[F.leave]) ?? -Infinity) >= 3).length,
+        age55: rows.filter(row => (num(row[F.age]) ?? -Infinity) >= 55).length,
+        newStaff: rows.filter(row => (num(row[F.tenure]) ?? Infinity) <= 1).length,
+        noTraining: rows.filter(row => (num(row[F.training]) ?? Infinity) === 0).length,
+        bls: certs[0]["มีใบรับรอง"],
+        acls: certs[1]["มีใบรับรอง"],
+        pals: certs[2]["มีใบรับรอง"],
+        dateFrom: dateList[0] || "",
+        dateTo: dateList[dateList.length - 1] || ""
+      };
+    }
+
+    function buildKpiRows(summary) {
+      return [
+        { "ตัวชี้วัด": "จำนวนบุคลากร", "ค่า": summary.total, "ร้อยละ/หมายเหตุ": "100% ของข้อมูลที่เลือก" },
+        { "ตัวชี้วัด": "จำนวนหน่วยงาน", "ค่า": summary.units, "ร้อยละ/หมายเหตุ": "หน่วยงานบริการหลัก" },
+        { "ตัวชี้วัด": "FTE รวม", "ค่า": summary.fte, "ร้อยละ/หมายเหตุ": "กำลังคนเทียบเท่าเต็มเวลา" },
+        { "ตัวชี้วัด": "ปฏิบัติงาน", "ค่า": summary.active, "ร้อยละ/หมายเหตุ": `${pct(summary.active, summary.total)}%` },
+        { "ตัวชี้วัด": "ลาศึกษา", "ค่า": summary.study, "ร้อยละ/หมายเหตุ": `${pct(summary.study, summary.total)}%` },
+        { "ตัวชี้วัด": "RN", "ค่า": summary.rn, "ร้อยละ/หมายเหตุ": `${pct(summary.rn, summary.total)}%` },
+        { "ตัวชี้วัด": "PN", "ค่า": summary.pn, "ร้อยละ/หมายเหตุ": `${pct(summary.pn, summary.total)}%` },
+        { "ตัวชี้วัด": "Competency ผ่าน", "ค่า": summary.pass, "ร้อยละ/หมายเหตุ": `${pct(summary.pass, summary.total)}%` },
+        { "ตัวชี้วัด": "Competency รอประเมิน", "ค่า": summary.pending, "ร้อยละ/หมายเหตุ": `${pct(summary.pending, summary.total)}%; ผู้ปฏิบัติงาน ${summary.activePending} คน` },
+        { "ตัวชี้วัด": "OT เฉลี่ย", "ค่า": summary.avgOt, "ร้อยละ/หมายเหตุ": "ชม./เดือนต่อคน" },
+        { "ตัวชี้วัด": "OT รวม", "ค่า": summary.totalOt, "ร้อยละ/หมายเหตุ": "ชม./เดือนรวม" },
+        { "ตัวชี้วัด": "OT สูง", "ค่า": summary.highOt, "ร้อยละ/หมายเหตุ": ">=40 ชม./เดือน" },
+        { "ตัวชี้วัด": "วันลา >=3", "ค่า": summary.highLeave, "ร้อยละ/หมายเหตุ": `${pct(summary.highLeave, summary.total)}%` },
+        { "ตัวชี้วัด": "อายุ >=55", "ค่า": summary.age55, "ร้อยละ/หมายเหตุ": `${pct(summary.age55, summary.total)}%` },
+        { "ตัวชี้วัด": "อายุงาน <=1", "ค่า": summary.newStaff, "ร้อยละ/หมายเหตุ": `${pct(summary.newStaff, summary.total)}%` },
+        { "ตัวชี้วัด": "ไม่มีวันอบรม", "ค่า": summary.noTraining, "ร้อยละ/หมายเหตุ": `${pct(summary.noTraining, summary.total)}%` },
+        { "ตัวชี้วัด": "BLS", "ค่า": summary.bls, "ร้อยละ/หมายเหตุ": `${pct(summary.bls, summary.total)}% มีใบรับรอง` },
+        { "ตัวชี้วัด": "ACLS", "ค่า": summary.acls, "ร้อยละ/หมายเหตุ": `${pct(summary.acls, summary.total)}% มีใบรับรอง` },
+        { "ตัวชี้วัด": "PALS", "ค่า": summary.pals, "ร้อยละ/หมายเหตุ": `${pct(summary.pals, summary.total)}% มีใบรับรอง` }
+      ];
+    }
+
+    function buildExportSets(rows) {
+      const summary = summarize(rows);
+      return {
+        kpiRows: buildKpiRows(summary),
+        numericRows: [
+          numericStats(rows, F.age, "อายุ (ปี)", "โครงสร้างอายุและแผนทดแทนกำลังคน"),
+          numericStats(rows, F.tenure, "อายุงาน (ปี)", "ประสบการณ์และระบบพี่เลี้ยง"),
+          numericStats(rows, F.fte, "FTE", "กำลังคนเทียบเท่าเต็มเวลา"),
+          numericStats(rows, F.ot, "OT (ชม./เดือน)", "ภาระงานนอกเวลา"),
+          numericStats(rows, F.leave, "วันลา (วัน/เดือน)", "ความต่อเนื่องบริการ"),
+          numericStats(rows, F.training, "อบรม (วัน/เดือน)", "การพัฒนาศักยภาพ")
+        ],
+        unitRows: groupSummary(rows, F.unit, "หน่วยงาน"),
+        positionRows: groupSummary(rows, F.position, "ตำแหน่ง"),
+        employmentRows: groupSummary(rows, F.employment, "ประเภทการจ้าง"),
+        professionRows: groupSummary(rows, F.profession, "วิชาชีพ"),
+        skillRows: groupSummary(rows, F.skill, "ทักษะหลัก"),
+        genderRows: distribution(rows, F.gender, "เพศ"),
+        statusCompetencyRows: crosstab(rows, F.status, F.competency, "สถานะ"),
+        unitCompetencyRows: crosstab(rows, F.unit, F.competency, "หน่วยงาน"),
+        unitProfessionRows: crosstab(rows, F.unit, F.profession, "หน่วยงาน"),
+        certComboRows: distribution(rows, F.certificate, "ชุดใบรับรอง"),
+        certRows: certificateCoverage(rows),
+        unitCertRows: unitCertificateCoverage(rows),
+        riskRows: riskSummary(rows),
+        riskProfiles: rows
+          .map(row => ({ ...row, "ประเด็นติดตาม": getRiskFlags(row).join("; ") }))
+          .filter(row => row["ประเด็นติดตาม"])
+      };
+    }
+
+    function renderDashboard() {
+      const hasData = state.records.length > 0;
+      $("emptyState").style.display = hasData ? "none" : "grid";
+      document.querySelectorAll(".view").forEach(view => view.style.visibility = hasData ? "visible" : "hidden");
+
+      const rows = state.filtered;
+      const summary = summarize(rows);
+      $("filterCount").textContent = `${fmt(rows.length, 0)} จาก ${fmt(state.records.length, 0)} รายการ`;
+      $("stripTotal").textContent = fmt(summary.total, 0);
+      $("stripFte").textContent = fmt(summary.fte);
+      $("stripPending").textContent = fmt(summary.pending, 0);
+      $("stripHighOt").textContent = fmt(summary.highOt, 0);
+      $("qualityText").textContent = hasData ? qualityText(state.records) : "รอข้อมูลสำหรับตรวจความครบถ้วน";
+
+      if (!hasData) return;
+      const sets = buildExportSets(rows);
+      renderKpis(summary);
+      renderNarrative(summary);
+      renderCharts(sets, summary);
+      renderTables(sets, rows);
+    }
+
+    function qualityText(rows) {
+      const missingColumns = REQUIRED_COLUMNS.filter(col => !state.allColumns.includes(col));
+      if (missingColumns.length) return `พบคอลัมน์ที่ยังไม่ครบ: ${missingColumns.join(", ")}`;
+      const blankIds = rows.filter(row => !String(row[F.id] ?? "").trim()).length;
+      return blankIds ? `มี ${blankIds} รายการที่ไม่พบ Nurse_ID` : "คอลัมน์หลักครบและพร้อมวิเคราะห์";
+    }
+
+    function renderKpis(summary) {
+      const cards = [
+        ["จำนวนบุคลากร", summary.total, `${summary.units} หน่วยงาน`],
+        ["FTE รวม", summary.fte, `ค่าเฉลี่ย ${(summary.total ? summary.fte / summary.total : 0).toFixed(2)} ต่อคน`],
+        ["ปฏิบัติงาน", summary.active, `${pct(summary.active, summary.total)}% ของข้อมูลที่เลือก`],
+        ["ลาศึกษา", summary.study, `${pct(summary.study, summary.total)}% ของข้อมูลที่เลือก`],
+        ["RN / PN", `${fmt(summary.rn, 0)} / ${fmt(summary.pn, 0)}`, `${pct(summary.rn, summary.total)}% RN`],
+        ["Competency ผ่าน", summary.pass, `${pct(summary.pass, summary.total)}% ผ่าน`],
+        ["รอประเมิน", summary.pending, `ผู้ปฏิบัติงาน ${fmt(summary.activePending, 0)} คน`],
+        ["OT เฉลี่ย", summary.avgOt, `รวม ${fmt(summary.totalOt)} ชม./เดือน`],
+        ["OT สูง", summary.highOt, `>=40 ชม./เดือน`],
+        ["วันลาเฉลี่ย", summary.avgLeave, `${fmt(summary.highLeave, 0)} คนลา >=3 วัน`],
+        ["อบรมเฉลี่ย", summary.avgTraining, `${fmt(summary.noTraining, 0)} คนไม่มีวันอบรม`],
+        ["ACLS / PALS", `${fmt(summary.acls, 0)} / ${fmt(summary.pals, 0)}`, `${pct(summary.acls, summary.total)}% / ${pct(summary.pals, summary.total)}%`]
+      ];
+      $("kpiGrid").innerHTML = cards.map(([label, value, note]) => `
+        <article class="kpi">
+          <span>${escapeHtml(label)}</span>
+          <strong>${escapeHtml(fmt(value))}</strong>
+          <small>${escapeHtml(note)}</small>
+        </article>
+      `).join("");
+    }
+
+    function renderNarrative(summary) {
+      const items = [
+        {
+          title: "กำลังคนและสถานะงาน",
+          text: `มีบุคลากร ${fmt(summary.total, 0)} คน FTE รวม ${fmt(summary.fte)} ปฏิบัติงาน ${fmt(summary.active, 0)} คน และลาศึกษา ${fmt(summary.study, 0)} คน ช่วงวันที่เริ่มงาน ${summary.dateFrom || "-"} ถึง ${summary.dateTo || "-"}`
+        },
+        {
+          title: "ภาระงานและความต่อเนื่อง",
+          text: `OT เฉลี่ย ${fmt(summary.avgOt)} ชม./เดือน รวม ${fmt(summary.totalOt)} ชม./เดือน พบ OT สูง ${fmt(summary.highOt, 0)} คน และวันลา >=3 วัน/เดือน ${fmt(summary.highLeave, 0)} คน`
+        },
+        {
+          title: "สมรรถนะและการพัฒนา",
+          text: `Competency ผ่าน ${fmt(summary.pass, 0)} คน รอประเมิน ${fmt(summary.pending, 0)} คน มี BLS ${fmt(summary.bls, 0)} คน ACLS ${fmt(summary.acls, 0)} คน และ PALS ${fmt(summary.pals, 0)} คน`
+        }
+      ];
+      $("narrative").innerHTML = items.map(item => `
+        <div class="narrative-item">
+          <strong>${escapeHtml(item.title)}</strong>
+          <p>${escapeHtml(item.text)}</p>
+        </div>
+      `).join("");
+    }
+
+    function chart(id, config) {
+      if (!window.Chart) return;
+      if (state.charts[id]) state.charts[id].destroy();
+      const ctx = $(id);
+      state.charts[id] = new Chart(ctx, config);
+    }
+
+    function renderCharts(sets, summary) {
+      const unitRows = sets.unitRows;
+      chart("unitChart", {
+        type: "bar",
+        data: {
+          labels: unitRows.map(row => row["รายการ"]),
+          datasets: [
+            { label: "จำนวน", data: unitRows.map(row => row["จำนวน"]), backgroundColor: "#2563eb" },
+            { label: "FTE รวม", data: unitRows.map(row => row["FTE รวม"]), backgroundColor: "#0f766e" }
+          ]
+        },
+        options: baseChartOptions(true)
+      });
+
+      chart("competencyChart", {
+        type: "doughnut",
+        data: {
+          labels: ["ผ่าน", "รอประเมิน", "ปฏิบัติงาน", "ลาศึกษา"],
+          datasets: [{
+            data: [summary.pass, summary.pending, summary.active, summary.study],
+            backgroundColor: ["#16a34a", "#f97316", "#2563eb", "#7c3aed"]
+          }]
+        },
+        options: baseChartOptions(false)
+      });
+
+      chart("certChart", {
+        type: "bar",
+        data: {
+          labels: sets.certRows.map(row => row["ใบรับรอง"]),
+          datasets: [
+            { label: "มีใบรับรอง", data: sets.certRows.map(row => row["มีใบรับรอง"]), backgroundColor: "#0891b2" },
+            { label: "ไม่มีใบรับรอง", data: sets.certRows.map(row => row["ไม่มีใบรับรอง"]), backgroundColor: "#e11d48" }
+          ]
+        },
+        options: baseChartOptions(false)
+      });
+
+      chart("workloadChart", {
+        type: "bubble",
+        data: {
+          datasets: unitRows.map((row, index) => ({
+            label: row["รายการ"],
+            data: [{ x: row["OT เฉลี่ย"], y: row["วันลาเฉลี่ย"], r: Math.max(5, Math.min(24, row["จำนวน"] / 2)) }],
+            backgroundColor: palette[index % palette.length] + "cc",
+            borderColor: palette[index % palette.length]
+          }))
+        },
+        options: {
+          maintainAspectRatio: false,
+          plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } },
+          scales: {
+            x: { title: { display: true, text: "OT เฉลี่ย (ชม./เดือน)" }, grid: { color: "#eef2f7" } },
+            y: { title: { display: true, text: "วันลาเฉลี่ย (วัน/เดือน)" }, grid: { color: "#eef2f7" } }
+          }
+        }
+      });
+    }
+
+    function baseChartOptions(horizontal) {
+      return {
+        indexAxis: horizontal ? "y" : "x",
+        maintainAspectRatio: false,
+        responsive: true,
+        plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } },
+        scales: {
+          x: { grid: { color: "#eef2f7" } },
+          y: { grid: { color: "#eef2f7" } }
+        }
+      };
+    }
+
+    function renderTables(sets, rows) {
+      renderTable("unitTable", "ตารางที่ 1 สรุปตามหน่วยงาน", sets.unitRows, ["รายการ", "จำนวน", "ร้อยละ", "ปฏิบัติงาน", "ลาศึกษา", "FTE รวม", "OT เฉลี่ย", "OT รวม", "OT ต่อ FTE", "วันลาเฉลี่ย", "อบรมเฉลี่ย", "Competency ผ่าน (%)", "OT>=40", "วันลา>=3", "อายุ>=55", "อายุงาน<=1"], "คำบรรยายใต้ตาราง: ตารางนี้เปรียบเทียบกำลังคน FTE ภาระงาน วันลา การอบรม สมรรถนะ และกลุ่มที่ควรติดตามรายหน่วยงาน");
+      renderTable("positionTable", "ตารางที่ 2 สรุปตามตำแหน่ง", sets.positionRows, ["รายการ", "จำนวน", "ร้อยละ", "ปฏิบัติงาน", "ลาศึกษา", "FTE รวม", "OT เฉลี่ย", "Competency ผ่าน (%)"], "คำบรรยายใต้ตาราง: ตารางนี้แสดงโครงสร้างตำแหน่งและตัวชี้วัดหลักของแต่ละกลุ่มตำแหน่ง");
+      renderTable("employmentTable", "ตารางที่ 3 สรุปตามประเภทการจ้าง", sets.employmentRows, ["รายการ", "จำนวน", "ร้อยละ", "ปฏิบัติงาน", "ลาศึกษา", "FTE รวม", "OT เฉลี่ย", "Competency ผ่าน (%)"], "คำบรรยายใต้ตาราง: ตารางนี้ใช้ประกอบการวางแผนอัตรากำลังและความมั่นคงของรูปแบบการจ้างงาน");
+      renderTable("professionTable", "ตารางที่ 4 สรุปตามวิชาชีพ", sets.professionRows, ["รายการ", "จำนวน", "ร้อยละ", "ปฏิบัติงาน", "ลาศึกษา", "FTE รวม", "OT เฉลี่ย", "Competency ผ่าน (%)"], "คำบรรยายใต้ตาราง: ตารางนี้แสดงสัดส่วน RN และ PN พร้อมตัวชี้วัดประกอบเพื่อพิจารณาสมดุลตามบทบาท");
+      renderTable("skillTable", "ตารางที่ 5 สรุปตามทักษะหลัก", sets.skillRows, ["รายการ", "จำนวน", "ร้อยละ", "ปฏิบัติงาน", "ลาศึกษา", "FTE รวม", "OT เฉลี่ย", "Competency ผ่าน (%)"], "คำบรรยายใต้ตาราง: ตารางนี้แสดงการกระจายทักษะหลักเพื่อวางแผนพัฒนาและจัดสรรกำลังคนตามความเชี่ยวชาญ");
+      renderTable("genderTable", "ตารางที่ 6 แจกแจงตามเพศ", sets.genderRows, ["มิติ", "รายการ", "จำนวน", "ร้อยละ"], "คำบรรยายใต้ตาราง: ตารางนี้แสดงสัดส่วนบุคลากรตามเพศจากข้อมูลที่ผ่านตัวกรอง");
+      renderTable("numericStatsTable", "ตารางที่ 7 สถิติตัวเลข", sets.numericRows, ["ตัวแปร", "จำนวนข้อมูล", "ค่าว่าง", "ต่ำสุด", "Q1", "มัธยฐาน", "เฉลี่ย", "Q3", "สูงสุด", "ผลรวม", "คำอธิบาย"], "คำบรรยายใต้ตาราง: ตารางนี้สรุปค่าต่ำสุด ควอไทล์ มัธยฐาน ค่าเฉลี่ย ค่าสูงสุด และผลรวมของตัวแปรตัวเลขทั้งหมด");
+      renderTable("riskSummaryTable", "ตารางที่ 8 สรุปประเด็นติดตาม", sets.riskRows, ["ประเด็นติดตาม", "เกณฑ์", "จำนวน", "ร้อยละ", "ข้อเสนอแนะ"], "คำบรรยายใต้ตาราง: ตารางนี้จัดลำดับประเด็นสำคัญ ได้แก่ OT สูง วันลาสูง Competency รอประเมิน อายุใกล้เกษียณ บุคลากรใหม่ การอบรม และช่องว่างใบรับรอง");
+      renderTable("riskProfileTable", "ตารางที่ 9 รายชื่อบุคลากรที่มีประเด็นติดตาม", sets.riskProfiles, [F.id, F.name, F.unit, F.position, F.status, F.age, F.tenure, F.fte, F.ot, F.leave, F.training, F.certificate, F.competency, "ประเด็นติดตาม"], "คำบรรยายใต้ตาราง: ตารางนี้เป็นบัญชีรายชื่อสำหรับติดตามเชิงปฏิบัติการ โดยแสดงเหตุผลที่ถูกจัดเข้าเกณฑ์ติดตาม");
+      renderTable("statusCompetencyTable", "ตารางที่ 10 สถานะ x Competency", sets.statusCompetencyRows, dynamicColumns(sets.statusCompetencyRows, ["สถานะ"]), "คำบรรยายใต้ตาราง: ตารางนี้แสดงความพร้อมด้านสมรรถนะจำแนกตามสถานะการปฏิบัติงาน");
+      renderTable("unitCompetencyTable", "ตารางที่ 11 หน่วยงาน x Competency", sets.unitCompetencyRows, dynamicColumns(sets.unitCompetencyRows, ["หน่วยงาน"]), "คำบรรยายใต้ตาราง: ตารางนี้ใช้ติดตามหน่วยงานที่ยังมีบุคลากรรอประเมิน Competency");
+      renderTable("certComboTable", "ตารางที่ 12 ชุดใบรับรอง", sets.certComboRows, ["มิติ", "รายการ", "จำนวน", "ร้อยละ"], "คำบรรยายใต้ตาราง: ตารางนี้แสดงรูปแบบชุดใบรับรองตามข้อมูลต้นทาง เช่น BLS, BLS+ACLS, BLS+PALS และ BLS+ACLS+PALS");
+      renderTable("certIndividualTable", "ตารางที่ 13 ความครอบคลุมรายใบรับรอง", sets.certRows, ["ใบรับรอง", "มีใบรับรอง", "ร้อยละมี", "ไม่มีใบรับรอง", "ร้อยละไม่มี"], "คำบรรยายใต้ตาราง: ตารางนี้แยกความครอบคลุม BLS, ACLS และ PALS รายหลักสูตร เพื่อจัดลำดับแผนอบรมเฉพาะทาง");
+      renderTable("unitCertTable", "ตารางที่ 14 ใบรับรองรายหน่วยงาน", sets.unitCertRows, ["หน่วยงาน", "จำนวน", "BLS (%)", "ACLS (%)", "PALS (%)", "ไม่มี ACLS", "ไม่มี PALS"], "คำบรรยายใต้ตาราง: ตารางนี้ช่วยกำหนดหน่วยงานเป้าหมายสำหรับเพิ่มความครอบคลุมใบรับรองเฉพาะทาง");
+      renderTable("unitProfessionTable", "ตารางที่ 15 หน่วยงาน x วิชาชีพ", sets.unitProfessionRows, dynamicColumns(sets.unitProfessionRows, ["หน่วยงาน"]), "คำบรรยายใต้ตาราง: ตารางนี้แสดงสัดส่วน RN/PN ภายในแต่ละหน่วยงานเพื่อพิจารณาสมดุลกำลังคน");
+      renderTable("detailTable", "ตารางที่ 16 ข้อมูลรายบุคคลครบทุกคอลัมน์", rows.map(row => ({ ...row, "ประเด็นติดตาม": getRiskFlags(row).join("; ") })), [...state.allColumns, "ประเด็นติดตาม"], "คำบรรยายใต้ตาราง: ตารางนี้แสดงข้อมูลรายบุคคลครบถ้วนทุกคอลัมน์จาก Nurse_Master พร้อมประเด็นติดตามที่คำนวณจากข้อมูล");
+    }
+
+    function dynamicColumns(rows, priority) {
+      const cols = new Set(priority);
+      rows.forEach(row => Object.keys(row).forEach(col => cols.add(col)));
+      return Array.from(cols);
+    }
+
+    function renderTable(id, title, rows, columns, caption) {
+      const box = $(id);
+      const body = rows.length
+        ? `<div class="table-wrap"><table><thead><tr>${columns.map(col => `<th>${escapeHtml(col)}</th>`).join("")}</tr></thead><tbody>${rows.map(row => `<tr>${columns.map(col => tableCell(row[col], col)).join("")}</tr>`).join("")}</tbody></table></div>`
+        : `<div class="empty" style="min-height: 160px;"><div><strong>ไม่มีข้อมูล</strong><span>ไม่พบรายการตามเงื่อนไขปัจจุบัน</span></div></div>`;
+      box.innerHTML = `
+        <div class="table-actions">
+          <div>
+            <h2 class="table-title">${escapeHtml(title)}</h2>
+            <p class="hint">${fmt(rows.length, 0)} รายการ</p>
+          </div>
+        </div>
+        ${body}
+        <p class="caption">${escapeHtml(caption)}</p>
+      `;
+    }
+
+    function tableCell(value, col) {
+      let text = fmt(value);
+      let cls = "";
+      if (col === F.competency && String(value) !== "ผ่าน") cls = "risk-mid";
+      if (col === "ประเด็นติดตาม" && String(value).trim()) cls = "risk-high";
+      if (col === F.competency && String(value) === "ผ่าน") cls = "ok";
+      return `<td class="${cls}">${escapeHtml(text)}</td>`;
+    }
+
+    async function importExcel(file) {
+      if (!window.XLSX) {
+        alert("ไม่พบไลบรารีสำหรับอ่าน Excel กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วเปิดไฟล์ใหม่");
+        return;
+      }
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: "array", cellDates: true });
+      const sheetName = workbook.SheetNames.includes("Nurse_Master") ? "Nurse_Master" : workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[sheetName];
+      const rows = XLSX.utils.sheet_to_json(worksheet, { defval: "", raw: true });
+      ingestRows(rows, `Excel: ${file.name} | Sheet: ${sheetName}`);
+    }
+
+    function loadGoogleSheet() {
+      const endpoint = $("gasUrl").value.trim();
+      const sheet = $("sheetName").value.trim() || "Nurse_Master";
+      if (!endpoint) {
+        alert("กรุณาวาง Web App URL จาก Google Apps Script");
+        return;
+      }
+      const callbackName = "__nurseMasterCallback_" + Date.now();
+      const script = document.createElement("script");
+      const timeout = setTimeout(() => {
+        cleanup();
+        alert("โหลดข้อมูลจาก Google Sheet ไม่สำเร็จ");
+      }, 25000);
+      function cleanup() {
+        clearTimeout(timeout);
+        delete window[callbackName];
+        script.remove();
+      }
+      window[callbackName] = payload => {
+        try {
+          const rows = rowsFromGooglePayload(payload);
+          ingestRows(rows, `Google Sheet: ${payload.spreadsheetName || "Spreadsheet"} | Sheet: ${payload.sheetName || sheet}`);
+        } catch (error) {
+          alert(error.message);
+        } finally {
+          cleanup();
+        }
+      };
+      try {
+        const url = new URL(endpoint);
+        url.searchParams.set("sheet", sheet);
+        url.searchParams.set("callback", callbackName);
+        script.src = url.toString();
+        script.onerror = () => {
+          cleanup();
+          alert("เชื่อมต่อ Google Sheet ไม่สำเร็จ");
+        };
+        document.head.appendChild(script);
+      } catch (error) {
+        cleanup();
+        alert("URL ไม่ถูกต้อง");
+      }
+    }
+
+    function exportCsv() {
+      const rows = state.filtered.map(row => rowForExport(row));
+      const columns = [...state.allColumns, "ประเด็นติดตาม"];
+      const csv = [
+        columns.join(","),
+        ...rows.map(row => columns.map(col => csvCell(row[col])).join(","))
+      ].join("\r\n");
+      downloadBlob("\ufeff" + csv, `Nurse_Master_Filtered_${stamp()}.csv`, "text/csv;charset=utf-8");
+    }
+
+    function exportExcel() {
+      if (!window.XLSX) {
+        exportCsv();
+        return;
+      }
+      const rows = state.filtered;
+      const sets = buildExportSets(rows);
+      const workbook = XLSX.utils.book_new();
+      appendSheet(workbook, rows.map(row => rowForExport(row)), "Filtered_Data");
+      appendSheet(workbook, sets.kpiRows, "KPI");
+      appendSheet(workbook, sets.numericRows, "Numeric_Stats");
+      appendSheet(workbook, sets.unitRows, "Unit_Summary");
+      appendSheet(workbook, sets.positionRows, "Position");
+      appendSheet(workbook, sets.employmentRows, "Employment");
+      appendSheet(workbook, sets.professionRows, "Profession");
+      appendSheet(workbook, sets.skillRows, "Skill");
+      appendSheet(workbook, sets.statusCompetencyRows, "Status_Competency");
+      appendSheet(workbook, sets.unitCompetencyRows, "Unit_Competency");
+      appendSheet(workbook, sets.certRows, "Certificate");
+      appendSheet(workbook, sets.unitCertRows, "Unit_Cert");
+      appendSheet(workbook, sets.riskRows, "Risk_Summary");
+      appendSheet(workbook, sets.riskProfiles, "Risk_Profile");
+      XLSX.writeFile(workbook, `Nurse_Master_Dashboard_Export_${stamp()}.xlsx`);
+    }
+
+    function appendSheet(workbook, rows, name) {
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+      XLSX.utils.book_append_sheet(workbook, worksheet, name.slice(0, 31));
+    }
+
+    function rowForExport(row) {
+      const output = {};
+      state.allColumns.forEach(col => output[col] = row[col] ?? "");
+      output["ประเด็นติดตาม"] = getRiskFlags(row).join("; ");
+      return output;
+    }
+
+    function csvCell(value) {
+      const text = String(value ?? "");
+      return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+    }
+
+    function downloadBlob(content, filename, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function stamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+    }
+
+    $("importBtn").addEventListener("click", () => $("excelFile").click());
+    $("excelFile").addEventListener("change", event => {
+      const file = event.target.files?.[0];
+      if (file) importExcel(file);
+      event.target.value = "";
+    });
+    $("loadSheetBtn").addEventListener("click", loadGoogleSheet);
+    $("saveUrlBtn").addEventListener("click", () => {
+      localStorage.setItem("nurseMasterGasUrl", $("gasUrl").value.trim());
+      localStorage.setItem("nurseMasterSheetName", $("sheetName").value.trim() || "Nurse_Master");
+      updateSourceText();
+    });
+    $("exportExcelBtn").addEventListener("click", exportExcel);
+    $("exportCsvBtn").addEventListener("click", exportCsv);
+    $("resetFiltersBtn").addEventListener("click", () => {
+      clearFilters();
+      buildFilterOptions();
+      applyFilters();
+    });
+    $("searchBox").addEventListener("input", applyFilters);
+    document.querySelectorAll(".number-filter, .date-filter").forEach(input => input.addEventListener("input", applyFilters));
+    document.querySelectorAll("#quickFilters input").forEach(input => input.addEventListener("change", applyFilters));
+    document.querySelectorAll(".tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(item => item.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(view => view.classList.remove("active"));
+        tab.classList.add("active");
+        $(tab.dataset.view).classList.add("active");
+        if (window.lucide) window.lucide.createIcons();
+      });
+    });
+
+    $("gasUrl").value = localStorage.getItem("nurseMasterGasUrl") || DEFAULT_GAS_URL;
+    $("sheetName").value = localStorage.getItem("nurseMasterSheetName") || "Nurse_Master";
+    renderDashboard();
+    if (window.lucide) window.lucide.createIcons();
+  </script>
+</body>
+</html>
